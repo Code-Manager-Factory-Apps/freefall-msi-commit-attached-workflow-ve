@@ -1,68 +1,32 @@
 {
   "status": "blocked",
-  "reason": "GitHub publication could not be attempted: this lane has no configured Git remote, gh auth status reports no logged-in GitHub host, and this lane is prohibited from running git push.",
-  "repository": "Code-Manager-Factory-Apps/freefall-v0-6-0-windows-msi-signed-rebui",
-  "remote_main_verified": false,
+  "reason": "Push and workflow verification were blocked: git remote -v returned no configured remotes, and gh auth status reported: You are not logged into any GitHub hosts. No commit was pushed and no remote run or release was verified.",
+  "repository": "Code-Manager-Factory-Apps/freefall-msi-root-cause-is-wix-max-path",
+  "commit_sha": null,
   "workflow": ".github/workflows/build-signed-msi.yml",
+  "workflow_sha256": "2e5d2ccf13fd734d16912a0c0e59185a3d9d2b6bcc8d8b0c119ee485fda3918a",
+  "workflow_matches_attached_verbatim": true,
+  "wrapper_script_fixes_verified": true,
   "workflow_run_id": null,
+  "workflow_run_url": null,
   "workflow_conclusion": null,
+  "diag_log_url": null,
+  "diag_failing_line": null,
   "release_tag": "v0.6.0-signed",
   "release_verified": false,
   "assets": {
-    "Freefall-windows-x64.msi": {
-      "present": false,
-      "http_status": null,
-      "size_bytes": null,
-      "sha256": null,
-      "sha256_verified": false
-    },
-    "evidence-bundle.json": {
-      "present": false,
-      "scans_verified": false,
-      "review_verdicts_verified": false,
-      "required_reviews": [
-        "security-auditor",
-        "code-reviewer",
-        "red-team-review"
-      ]
-    }
+    "Freefall-windows-x64.msi": {"present": false, "size_bytes": null, "sha256": null},
+    "Freefall-v0.6.0-SelfSigned.cer": {"present": false, "size_bytes": null, "sha256": null},
+    "Freefall-v0.6.0-SelfSigned.pem": {"present": false, "size_bytes": null, "sha256": null},
+    "evidence-bundle.json": {"present": false, "size_bytes": null, "sha256": null},
+    "SHA256SUMS.txt": {"present": false, "size_bytes": null, "sha256": null},
+    "INSTALL-CERTIFICATE-GUIDE.md": {"present": false, "size_bytes": null, "sha256": null}
   },
-  "local_tree": {
-    "restored_paths_tracked": [
-      ".github/workflows/build-signed-msi.yml",
-      ".gitignore",
-      "scripts/",
-      "reviews/",
-      "features/",
-      "data/",
-      "docs/",
-      "public-cert/",
-      "shared/"
-    ],
-    "remote_main_presence_verified": false
-  },
-  "acceptance_gate": {
-    "command": "python3 scripts/acceptance_gate.py --root . --strict",
-    "status": "FAIL",
-    "exit_code": 1,
-    "passed_checks": [
-      "release_tooling",
-      "validate_inputs",
-      "secret_hygiene",
-      "repository_symlinks",
-      "workflow_present"
-    ],
-    "failed_checks": [
-      "live_release_msi",
-      "release_sha256",
-      "authenticode",
-      "content_diff",
-      "scan:microsoftdefender",
-      "scan:clamav",
-      "scan:virustotal",
-      "review:security-auditor",
-      "review:code-reviewer",
-      "review:red-team-review"
-    ]
+  "local_checks": {
+    "validate_inputs": {"command": "python3 scripts/validate_inputs.py --root .", "exit_code": 0, "status": "PASS", "symlinks": 0},
+    "check_secret_hygiene": {"command": "python3 scripts/check_secret_hygiene.py --root .", "exit_code": 0, "status": "PASS", "scanned_files": 33, "findings": 0},
+    "symlinks_clean": {"status": "PASS", "count": 0},
+    "acceptance_gate_pre_release": {"command": "python3 scripts/acceptance_gate.py --root . --pre-release", "exit_code": 0, "status": "PASS"},
+    "acceptance_gate_strict": {"command": "python3 scripts/acceptance_gate.py --root . --strict", "exit_code": 1, "status": "FAIL", "failed_checks": ["live_release_msi (release MSI URL is missing)", "release_sha256", "authenticode", "content_diff", "scan:microsoftdefender (missing)", "scan:clamav (missing)", "scan:virustotal (missing)", "review:security-auditor (verdict=CONDITIONAL)", "review:code-reviewer (verdict=CHANGES REQUIRED)", "review:red-team-review (verdict=NOT READY FOR UNQUALIFIED PUBLIC RELEASE)"], "passing_controls": ["release_tooling", "validate_inputs", "secret_hygiene", "repository_symlinks", "workflow_present"]}
   }
 }
