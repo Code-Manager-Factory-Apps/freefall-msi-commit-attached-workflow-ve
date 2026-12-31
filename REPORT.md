@@ -1,11 +1,21 @@
-# Release verification: v0.6.0-signed
+# Release verification report
 
-**Status: BLOCKED — no live workflow run or verified release asset.**
+- **Repository:** `Code-Manager-Factory-Apps/freefall-msi-root-cause-is-wix-max-path` (target; no remote configured)
+- **Commit SHA:** not pushed; local base SHA was `0f071bf4995951a7f82d7f562e6808b931e8682e`
+- **Workflow SHA-256:** `2e5d2ccf13fd734d16912a0c0e59185a3d9d2b6bcc8d8b0c119ee485fda3918a` (matches attached workflow byte-for-byte)
+- **Run ID / conclusion:** none / not verified
+- **Release `v0.6.0-signed`:** not verified; no asset names or sizes can be claimed
+- **Blocker:** `git remote -v` returned no configured remotes. `gh auth status` reported: “You are not logged into any GitHub hosts. To log in, run: gh auth login”. No push or remote workflow check was possible.
 
-The local checkout contains the restored workflow and release tree. `git ls-files` confirmed `.github/workflows/build-signed-msi.yml`, `.gitignore`, `scripts/`, `reviews/`, `features/`, `data/`, `docs/`, `public-cert/`, and `shared/` are tracked in this lane. This does not verify remote `main`.
+## Local verification
 
-Live publication could not be performed: `git remote -v` returned no configured remote, and `gh auth status` reported that no GitHub host is logged in. In addition, this executor lane is explicitly prohibited from running `git push`. Therefore no push to `main`, workflow dispatch, run watch, or release download was performed. No workflow run ID or conclusion is available, and the `v0.6.0-signed` release assets, including `Freefall-windows-x64.msi` and `evidence-bundle.json`, have not been verified.
+Base checkout: `0f071bf4995951a7f82d7f562e6808b931e8682e`. Wrapper checks passed: `$wixVersionPin = "5.0.2"`, `WixToolset.UI.wixext/$wixVersionPin`, and `-d LicenseRtf=$licenseRtf` are present. Symlink count: 0.
 
-The requested local strict acceptance gate was run with `python3 scripts/acceptance_gate.py --root . --strict`; it exited 1 with status `FAIL`. `release_tooling`, `validate_inputs`, `secret_hygiene`, `repository_symlinks`, and `workflow_present` passed. Live MSI, release SHA-256, Authenticode, content diff, Defender, ClamAV, VirusTotal, and all three review checks failed because release metadata and published evidence are absent from this checkout.
+Commands and results:
 
-See [release-verification-report.json](release-verification-report.json) for the machine-readable result. The hard gate is unmet.
+- `python3 scripts/validate_inputs.py --root .` — exit 0; PASS (11 required files, 13 pinned workflow actions, 0 symlinks).
+- `python3 scripts/check_secret_hygiene.py --root .` — exit 0; PASS (33 files scanned, 0 findings).
+- `python3 scripts/acceptance_gate.py --root . --pre-release` — exit 0; PASS.
+- `python3 scripts/acceptance_gate.py --root . --strict` — exit 1; release MSI URL, release hash, Authenticode, content diff, three malware scan records, and three release reviews did not pass. The local workflow and input, secret hygiene, and symlink controls passed.
+
+No remote commit, run, diag failure line, or release assets were available to verify.
