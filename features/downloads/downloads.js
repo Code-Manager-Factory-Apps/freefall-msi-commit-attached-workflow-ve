@@ -35,14 +35,14 @@ function makeDataRow(label, valueNode) {
   ];
 }
 
-function renderBannerNode(bannerEl, evidence, isVerified) {
+function renderBannerNode(bannerEl, evidence, isVerified, statusOverride = null) {
   if (!bannerEl) return;
   clear(bannerEl);
 
   const release = evidence?.release ?? {};
-  const status = evidence?.msi_release_status ?? (isVerified ? 'published' : 'pending_workflow');
+  const status = statusOverride ?? evidence?.msi_release_status ?? (isVerified ? 'published' : 'pending_workflow');
   const mappedClass = isVerified ? 'status-pass' : statusClass(status);
-  const dataStatus = isVerified ? 'pass' : (status === 'blocked_no_gh_auth' ? 'fail' : 'blocked');
+  const dataStatus = isVerified ? 'pass' : (status === 'blocked_no_gh_auth' || status === 'mismatch' ? 'fail' : 'blocked');
 
   bannerEl.className = mappedClass;
   bannerEl.dataset.status = dataStatus;
@@ -62,11 +62,17 @@ function renderBannerNode(bannerEl, evidence, isVerified) {
     return;
   }
 
-  const label = status === 'blocked_no_gh_auth' ? 'BLOCKED' : 'PENDING';
-  const defaultReason = status === 'blocked_no_gh_auth'
-    ? 'GitHub authentication is unavailable in this environment; the signed Windows MSI release has not been published yet.'
-    : 'The Windows MSI build, signing, and verification workflow has not completed yet. No verified .msi installer is available for download.';
-  const reason = release.blocker_reason || defaultReason;
+  const label = status === 'mismatch'
+    ? 'HASH MISMATCH'
+    : status === 'blocked_no_gh_auth'
+      ? 'BLOCKED'
+      : 'PENDING';
+  const defaultReason = status === 'mismatch'
+    ? 'SHA-256 verification failed: the release asset digest does not match the expected signed MSI hash. Download is withheld.'
+    : status === 'blocked_no_gh_auth'
+      ? 'GitHub authentication is unavailable in this environment; the signed Windows MSI release has not been published yet.'
+      : 'The Windows MSI build, signing, and verification workflow has not completed yet. No verified .msi installer is available for download.';
+  const reason = status === 'mismatch' ? defaultReason : (release.blocker_reason || defaultReason);
   const workflowHref = safeUrl(release.workflow_run_url);
 
   bannerEl.append(
@@ -78,7 +84,7 @@ function renderBannerNode(bannerEl, evidence, isVerified) {
           ? el('p', {}, ['Workflow run: ', makeLink(workflowHref, workflowHref)])
           : null,
       ]),
-      badge(label, status === 'blocked_no_gh_auth' ? 'blocked' : 'na'),
+      badge(label, status === 'mismatch' ? 'fail' : status === 'blocked_no_gh_auth' ? 'blocked' : 'na'),
     ]),
   );
 }
@@ -92,12 +98,18 @@ export function renderDownloads(container, data, options = {}) {
   const release = evidence?.release ?? {};
   const upstream = evidence?.upstream ?? {};
   const msiUrl = safeUrl(release.msi_url);
-  const isVerified = release.msi_verified === true && Boolean(msiUrl);
-  const status = evidence?.msi_release_status ?? (isVerified ? 'published' : 'pending_workflow');
+  const msiSha256 = typeof release.msi_sha256 === 'string' ? release.msi_sha256.trim().toLowerCase() : '';
+  const downloadedSha256 = typeof release.downloaded_sha256 === 'string' ? release.downloaded_sha256.trim().toLowerCase() : '';
+  const hashesMatch = Boolean(msiSha256 && downloadedSha256 && msiSha256 === downloadedSha256);
+  const hashMismatch = release.sha256_match === false || (Boolean(msiSha256 && downloadedSha256) && msiSha256 !== downloadedSha256);
+  const isVerified = release.msi_verified === true && release.sha256_match === true && hashesMatch && Boolean(msiUrl);
+  const status = hashMismatch
+    ? 'mismatch'
+    : (evidence?.msi_release_status ?? (isVerified ? 'published' : 'pending_workflow'));
 
   const bannerTarget = options?.banner ?? (typeof document !== 'undefined' ? document.getElementById('gate-banner') : null);
   if (bannerTarget && bannerTarget !== container) {
-    renderBannerNode(bannerTarget, evidence, isVerified);
+    renderBannerNode(bannerTarget, evidence, isVerified, status);
   }
 
   container.append(
@@ -111,16 +123,22 @@ export function renderDownloads(container, data, options = {}) {
 
   if (!isVerified) {
     const inlineNotice = el('div', { className: 'error-state' });
-    const noticeLabel = status === 'blocked_no_gh_auth' ? 'BLOCKED' : 'PENDING';
+    const noticeLabel = status === 'mismatch'
+      ? 'HASH MISMATCH'
+      : status === 'blocked_no_gh_auth'
+        ? 'BLOCKED'
+        : 'PENDING';
     inlineNotice.append(
       el('p', {}, [
-        badge(noticeLabel, status === 'blocked_no_gh_auth' ? 'blocked' : 'na'),
+        badge(noticeLabel, status === 'mismatch' ? 'fail' : status === 'blocked_no_gh_auth' ? 'blocked' : 'na'),
         ' ',
         el('strong', { text: 'Signed MSI download is withheld until verification passes.' }),
       ]),
       el('p', {
-        text: release.blocker_reason
-          || 'release.msi_verified is not true. Once the Windows CI workflow builds, signs, scans, and verifies the MSI, this card will unlock the direct download.',
+        text: status === 'mismatch'
+          ? 'SHA-256 verification failed: the recorded release digest does not match the downloaded asset.'
+          : (release.blocker_reason
+            || 'release.msi_verified and SHA-256 verification must both pass before this card unlocks the direct download.'),
       }),
     );
     container.append(inlineNotice);
@@ -138,7 +156,7 @@ export function renderDownloads(container, data, options = {}) {
         type: 'button',
         className: 'button',
         disabled: true,
-        text: `${msiFilename} (Unavailable — ${status === 'blocked_no_gh_auth' ? 'Blocked' : 'Pending'})`,
+        text: `${msiFilename} (Unavailable — ${status === 'mismatch' ? 'Hash Mismatch' : status === 'blocked_no_gh_auth' ? 'Blocked' : 'Pending'})`,
       }),
     );
   }
@@ -157,7 +175,10 @@ export function renderDownloads(container, data, options = {}) {
             : 'Awaiting verified Windows build and release asset publication.',
         }),
       ]),
-      badge(isVerified ? 'Verified' : (status === 'blocked_no_gh_auth' ? 'Blocked' : 'Pending'), isVerified ? 'pass' : 'blocked'),
+      badge(
+        isVerified ? 'Verified' : (status === 'mismatch' ? 'Mismatch' : status === 'blocked_no_gh_auth' ? 'Blocked' : 'Pending'),
+        isVerified ? 'pass' : (status === 'mismatch' ? 'fail' : 'blocked'),
+      ),
     ]),
     actionRow,
     el('dl', { className: 'data-list' }, [
@@ -171,9 +192,9 @@ export function renderDownloads(container, data, options = {}) {
       ),
       ...makeDataRow(
         'SHA-256 Match',
-        release.sha256_match === true
+        release.sha256_match === true && hashesMatch
           ? badge('Matched', 'pass')
-          : release.sha256_match === false
+          : hashMismatch
             ? badge('Mismatch', 'fail')
             : badge('Pending', 'na'),
       ),

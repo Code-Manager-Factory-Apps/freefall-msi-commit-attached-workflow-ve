@@ -2,6 +2,8 @@ const UNITS = ['B', 'KB', 'MB', 'GB', 'TB'];
 
 /** Format a byte count with a compact, readable unit. */
 export function formatBytes(value) {
+  if (value === null || value === undefined || typeof value === 'boolean') return '—';
+  if (typeof value === 'string' && !value.trim()) return '—';
   const bytes = Number(value);
   if (!Number.isFinite(bytes) || bytes < 0) return '—';
   if (bytes < 1000) return `${Math.round(bytes)} B`;

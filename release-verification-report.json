@@ -1,9 +1,11 @@
 {
   "status": "blocked",
-  "reason": "Push and workflow verification were blocked: git remote -v returned no configured remotes, and gh auth status reported: You are not logged into any GitHub hosts. No commit was pushed and no remote run or release was verified.",
+  "reason": "Push and workflow verification were blocked: site/ has no configured git remote, and gh auth status reported: You are not logged into any GitHub hosts. No commit was pushed and no remote run or release was verified.",
   "repository": "Code-Manager-Factory-Apps/freefall-msi-root-cause-is-wix-max-path",
   "commit_sha": null,
   "workflow": ".github/workflows/build-signed-msi.yml",
+  "workflow_present": true,
+  "workflow_size_bytes": 22509,
   "workflow_sha256": "2e5d2ccf13fd734d16912a0c0e59185a3d9d2b6bcc8d8b0c119ee485fda3918a",
   "workflow_matches_attached_verbatim": true,
   "wrapper_script_fixes_verified": true,
@@ -24,7 +26,7 @@
   },
   "local_checks": {
     "validate_inputs": {"command": "python3 scripts/validate_inputs.py --root .", "exit_code": 0, "status": "PASS", "symlinks": 0},
-    "check_secret_hygiene": {"command": "python3 scripts/check_secret_hygiene.py --root .", "exit_code": 0, "status": "PASS", "scanned_files": 33, "findings": 0},
+    "check_secret_hygiene": {"command": "python3 scripts/check_secret_hygiene.py --root .", "exit_code": 0, "status": "PASS", "scanned_files": 31, "findings": 0},
     "symlinks_clean": {"status": "PASS", "count": 0},
     "acceptance_gate_pre_release": {"command": "python3 scripts/acceptance_gate.py --root . --pre-release", "exit_code": 0, "status": "PASS"},
     "acceptance_gate_strict": {"command": "python3 scripts/acceptance_gate.py --root . --strict", "exit_code": 1, "status": "FAIL", "failed_checks": ["live_release_msi (release MSI URL is missing)", "release_sha256", "authenticode", "content_diff", "scan:microsoftdefender (missing)", "scan:clamav (missing)", "scan:virustotal (missing)", "review:security-auditor (verdict=CONDITIONAL)", "review:code-reviewer (verdict=CHANGES REQUIRED)", "review:red-team-review (verdict=NOT READY FOR UNQUALIFIED PUBLIC RELEASE)"], "passing_controls": ["release_tooling", "validate_inputs", "secret_hygiene", "repository_symlinks", "workflow_present"]}
